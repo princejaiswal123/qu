@@ -1,0 +1,103 @@
+// 1. 
+db.orders.aggregate([
+  { $group: { _id: "$productName", totalQuantity: { $sum: "$quantity" } } },
+      { $sort: { totalQuantity: -1 } },
+  { $limit: 3 }
+]);
+
+// 2. 
+db.orders.aggregate([
+       { $match: { status: "Delivered" } },
+  { $group: { _id: "$category", totalRevenue: { $sum: "$totalPrice" } } }
+]);
+
+// 3.
+db.orders.aggregate([
+       { $group: { _id: null, avgTotalPrice: { $avg: "$totalPrice" } } }
+]);
+
+// 4.
+db.orders.aggregate([
+  {
+    $group: {
+      _id: { $substr: ["$orderDate", 0, 7] },
+          orderCount: { $sum: 1 }
+    }
+  },
+  { $sort: { "_id": 1 } }
+]);
+
+// 5. 
+db.orders.aggregate([
+  {
+    $group: {
+      _id: "$status",
+      count: { $sum: 1 }
+    }
+  },
+  {
+    $group: {
+      _id: null,
+      total: { $sum: "$count" },
+      canceled: {
+        $sum: {
+          $cond: [{ $eq: ["$_id", "Cancelled"] }, "$count", 0]
+        }
+      }
+    }
+  },
+  {
+    $project: {
+      _id: 0,
+      percentageCancelled: {
+        $multiply: [
+          { $divide: ["$canceled", "$total"] },
+          100
+        ]
+      }
+    }
+  }
+]);
+
+// 6. 
+db.orders.aggregate([
+  { $match: { status: "Delivered" } },
+  { $group: { _id: "$category", revenue: { $sum: "$totalPrice" } } },
+  { $sort: { revenue: -1 } },
+  { $limit: 1 }
+]);
+
+// 7. 
+db.orders.aggregate([
+  { $group: { _id: "$productName", timesOrdered: { $sum: 1 } } },
+  { $sort: { timesOrdered: -1 } },
+  { $limit: 1 }
+]);
+
+// 8.
+db.orders.aggregate([
+  { $match: { status: "Delivered" } },
+  {
+    $group: {
+      _id: { $substr: ["$orderDate", 0, 7] },
+      monthlyRevenue: { $sum: "$totalPrice" }
+    }
+  },
+  { $sort: { "_id": 1 } }
+]);
+
+// 9
+db.orders.aggregate([
+  { $group: { _id: "$status", count: { $sum: 1 } } }
+]);
+
+// 10.
+db.orders.aggregate([
+  {
+    $group: {
+      _id: null,
+      totalOrders: { $sum: 1 },
+      totalQuantity: { $sum: "$quantity" }
+    }
+  }
+]);
